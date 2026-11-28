@@ -94,33 +94,37 @@ curl "https://app.northrelay.ca/api/v1/analytics/geographic?metric=opens&from=20
 
 ## Providers [#providers]
 
-Retrieve delivery and engagement metrics broken down by email provider (Gmail, Outlook, Yahoo, etc.). Use this to identify deliverability issues with specific providers.
+Retrieve delivery and engagement metrics broken down by mailbox provider (Gmail, Outlook, Yahoo, etc.). Use this to identify deliverability issues with specific providers.
+
+Counts are **messages, not events**: a message to one recipient counts once per outcome, however many lifecycle events it produced. `sent` is the number of distinct messages with any event in the range.
 
 ```
 GET /analytics/providers
 ```
 
+Requires the `analytics:read` scope.
+
 ### Query Parameters [#query-parameters-2]
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `from` | string | 30 days ago | Start date (ISO 8601) |
-| `to` | string | today | End date (ISO 8601) |
-| `limit` | integer | `10` | Number of top providers to return (max 50) |
+| `startDate` | string | 30 days ago | Start date (ISO 8601). `from` is accepted as an alias. |
+| `endDate` | string | now | End date (ISO 8601). `to` is accepted as an alias. |
+| `limit` | integer | `50` | Number of top providers to return (max 50) |
 
 ### Example Request [#example-request-2]
 
 ```bash
-curl "https://app.northrelay.ca/api/v1/analytics/providers?from=2026-03-01&limit=5" \
-  -H "Authorization: Bearer nr_live_xxxxxxxxxxxx"
+curl "https://app.northrelay.ca/api/v1/analytics/providers?startDate=2026-03-01&limit=5"   -H "Authorization: Bearer nr_live_xxxxxxxxxxxx"
 ```
 
 ### Example Response [#example-response-2]
 
+Rows are one per recipient domain, sorted by `sent`. `provider` is a friendly name for well-known domains and the domain itself otherwise.
+
 ```json
 {
-  "from": "2026-03-01T00:00:00.000Z",
-  "to": "2026-03-19T23:59:59.999Z",
+  "success": true,
   "data": [
     {
       "provider": "Gmail",
@@ -128,10 +132,14 @@ curl "https://app.northrelay.ca/api/v1/analytics/providers?from=2026-03-01&limit
       "sent": 5200,
       "delivered": 5180,
       "bounced": 12,
+      "deferred": 31,
+      "dropped": 0,
       "opened": 2340,
       "clicked": 890,
       "complained": 2,
+      "unsubscribed": 4,
       "deliveryRate": 99.6,
+      "bounceRate": 0.2,
       "openRate": 45.2,
       "clickRate": 17.2
     },
@@ -141,24 +149,22 @@ curl "https://app.northrelay.ca/api/v1/analytics/providers?from=2026-03-01&limit
       "sent": 3100,
       "delivered": 3050,
       "bounced": 35,
+      "deferred": 12,
+      "dropped": 0,
       "opened": 1220,
       "clicked": 410,
       "complained": 5,
+      "unsubscribed": 1,
       "deliveryRate": 98.4,
+      "bounceRate": 1.1,
       "openRate": 40.0,
       "clickRate": 13.4
     }
-  ],
-  "total": {
-    "sent": 10692,
-    "delivered": 10590,
-    "bounced": 72,
-    "opened": 4580,
-    "clicked": 1620,
-    "complained": 8
-  }
+  ]
 }
 ```
+
+`deliveryRate` and `bounceRate` are percentages of `sent`; `openRate` and `clickRate` are percentages of `delivered`. A deferred message that is later delivered counts in both `deferred` and `delivered`.
 
 ---
 
@@ -413,14 +419,16 @@ API keys can be scoped to limit their permissions:
 |-------|-------------|
 | `full_access` | All API operations (send, domains, templates, contacts, webhooks, analytics) |
 | `sending_access` | Convenience scope for `emails:send` and `emails:read` |
-| `emails:send`, `emails:read` | Send/manage submission jobs, or read email status and validate addresses |
+| `emails:send`, `emails:read` | Send/manage submission jobs, or read email status and delivery events and validate addresses |
 | `templates:read`, `templates:write` | Read/preview templates, or manage templates and branding |
 | `contacts:read`, `contacts:write` | Read/export contacts and subscription status, or manage/import contacts, lists, subscriptions and signup forms |
 | `domains:read`, `domains:write` | Read domains, or manage/verify domains |
 | `campaigns:read`, `campaigns:write` | Read campaigns, or manage campaigns; dispatch also requires `emails:send` |
 | `webhooks:read`, `webhooks:write` | Read webhooks, or manage/retry webhook deliveries |
 | `suppressions:read`, `suppressions:write` | Read or manage suppressions and preferences |
-| `analytics:read`, `keys:read` | Read analytics or API key metadata |
+| `analytics:read`, `keys:read` | Read analytics, metrics (`/metrics`) and sending-infrastructure status (`/ip-pools`, `/ips`), or API key metadata |
+
+Delivery events (`GET /events`) are email status, so they need `emails:read`. A monitoring integration needs only `analytics:read` plus `emails:read` — never `full_access`.
 
 Select the narrowest scopes that meet your use case. `sending` and `read_only` are not recognized scope names. The dashboard sending preset additionally includes template/domain read scopes. API key creation, deletion and revocation require `full_access`; `keys:write` alone cannot mint broader credentials. Unclassified routes require `full_access` by default. Existing legacy keys with null/empty stored scopes retain full access for compatibility and should be reviewed explicitly.
 
@@ -3314,7 +3322,7 @@ curl -X POST https://app.northrelay.ca/api/v1/emails/batch \
     "recipients": [
       {
         "to": { "email": "alice@example.com", "name": "Alice" },
-        "variables": { "first_name": "Alice", "plan": "Startup" }
+        "variables": { "first_name": "Alice", "plan": "Pro" }
       },
       {
         "to": { "email": "bob@example.com", "name": "Bob" },
@@ -10780,7 +10788,7 @@ The MCP server (1.7.0) exposes 149 tools in 21 groups.
 | **contacts** | `list_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact`, `bulk_create_contacts`, `bulk_delete_contacts`, `add_contact_tags`, `remove_contact_tag`, `list_contact_lists`, `get_contact_list`, `create_contact_list`, `update_contact_list`, `delete_contact_list`, `add_list_members`, `remove_list_members`, `list_list_members` | Contacts, lists and list members (by contact id or email) |
 | **subscriptions** | `subscribe_contact`, `unsubscribe_contact`, `get_subscription_status`, `update_subscription_preferences`, `resend_subscription_confirmation` | Opt-in with consent and double opt-in, opt-out by scope, status and preferences |
 | **forms** | `list_forms`, `get_form`, `create_form`, `update_form`, `set_form_fields`, `archive_form` | Hosted signup forms |
-| **domains** | `check_deliverability`, `check_blocklist`, `check_dns` | Deliverability, blocklist and DNS checks |
+| **domains** | `check_dns` | DNS record lookup (the content spam check and blocklist status live in the dashboard Tools hub) |
 | **webhooks** | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `delete_webhook`, `rotate_webhook_secret`, `test_webhook`, `get_webhook_health` | Event notification endpoints |
 | **api_keys** | `list_api_keys`, `create_api_key`, `revoke_api_key` | API key management |
 | **credentials** | `list_credentials`, `create_credential`, `update_credential`, `rotate_credential`, `revoke_credential` | Application credentials |
@@ -10824,9 +10832,9 @@ The AI agent will call `send_email` with the appropriate parameters.
 
 ### Deliverability Checks [#deliverability-checks]
 
-> "Check the DNS records and blocklist status for mail.mycompany.com."
+> "Check the DNS records for mail.mycompany.com."
 
-The agent calls `check_dns` and `check_blocklist`.
+The agent calls `check_dns`. Blocklist status for the sending relay is shown in the dashboard under **Tools**.
 
 ### Campaign Management [#campaign-management]
 
