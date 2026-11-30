@@ -427,10 +427,19 @@ API keys can be scoped to limit their permissions:
 | `webhooks:read`, `webhooks:write` | Read webhooks, or manage/retry webhook deliveries |
 | `suppressions:read`, `suppressions:write` | Read or manage suppressions and preferences |
 | `analytics:read`, `keys:read` | Read analytics, metrics (`/metrics`) and sending-infrastructure status (`/ip-pools`, `/ips`), or API key metadata |
+| `inbox:read`, `inbox:write`, `inbox:send`, `inbox:manage` | Read agent mailboxes and their mail; change mail in them; send from them; create and delete them and issue their keys. See [Agent Mailboxes](/docs/api-reference/mailboxes#scopes) |
 
 Delivery events (`GET /events`) are email status, so they need `emails:read`. A monitoring integration needs only `analytics:read` plus `emails:read` — never `full_access`.
 
 Select the narrowest scopes that meet your use case. `sending` and `read_only` are not recognized scope names. The dashboard sending preset additionally includes template/domain read scopes. API key creation, deletion and revocation require `full_access`; `keys:write` alone cannot mint broader credentials. Unclassified routes require `full_access` by default. Existing legacy keys with null/empty stored scopes retain full access for compatibility and should be reviewed explicitly.
+
+The four `inbox:*` scopes reach agent mailboxes only, never a mailbox a person signs in to. They are granted one by one: `sending_access` includes none of them and no preset selects them. A `full_access` key, and a legacy key with no stored scopes, satisfies them like every other scope, and so can use the [Agent Mailboxes API](/docs/api-reference/mailboxes) for its own account's agent mailboxes.
+
+## Keys Bound to Mailboxes [#keys-bound-to-mailboxes]
+
+A key can be bound to one or more agent mailboxes. A bound key reaches `GET /capabilities`, `GET /mailboxes` and `/mailboxes/{id}` and below for the mailboxes it is bound to. Every other route answers `403 RESOURCE_POLICY_FORBIDDEN`, whatever the key's scopes; that code is also what an application key gets on a route closed to it, and the message says which kind of key was refused.
+
+A bound key holds only `inbox:read`, `inbox:write` and `inbox:send`. It cannot hold `inbox:manage`, cannot sign in to SMTP or IMAP, and stays bound when its secret is rotated. See [keys bound to mailboxes](/docs/api-reference/mailboxes#keys-bound-to-mailboxes).
 
 ## Keys Issued to Connectors (OAuth) [#keys-issued-to-connectors-oauth]
 
@@ -448,6 +457,12 @@ next renewal is refused and the grant is closed. A refresh token presented
 twice, or an authorization code presented twice, revokes the whole grant —
 a stolen copy is indistinguishable from the real one until it is used
 twice, and which holder is the thief is unknowable.
+
+The consent page also lists the four `inbox:*` scopes. Neither of its quick
+selections ticks them, and a client that asks for `full_access` is not
+offered them preselected: a connector reads or sends agent mailbox mail only
+if you tick the scope, or the client asks for it by name and you approve it.
+A connector approved before these scopes existed keeps the scopes it had.
 
 ## Session Authentication [#session-authentication]
 
@@ -481,7 +496,7 @@ An invalid or revoked key returns:
 
 ## Usage and Activity [#usage-and-activity]
 
-Every request made with a valid key is recorded against that key: the route (with ids collapsed to `:id`), the HTTP status, the client IP, the user agent and the duration. Requests refused for a missing scope are recorded too, with their `403`, so a key calling a route it may not reach shows up where its owner will see it. SMTP logins with a user key are recorded as `SMTP smtp/auth`. Invalid or revoked keys cannot be attributed and leave no trace here.
+Every request made with a valid key is recorded against that key: the route (with ids collapsed to `:id`, except the mailbox id of an `/api/v1/mailboxes/<id>` route, which is kept so the activity shows which mailbox was read), the HTTP status, the client IP, the user agent and the duration. Requests refused for a missing scope are recorded too, with their `403`, so a key calling a route it may not reach shows up where its owner will see it. SMTP logins with a user key are recorded as `SMTP smtp/auth`. Invalid or revoked keys cannot be attributed and leave no trace here.
 
 Open **Dashboard > Settings > API Keys** and choose **Activity** on a key to see:
 
@@ -1619,6 +1634,182 @@ All request bodies must be JSON with the `Content-Type: application/json` header
 - [Domains](/api-reference/domains) -- add and verify custom sending domains
 - [Templates](/api-reference/templates) -- manage reusable email templates
 - [Webhooks](/api-reference/webhooks) -- receive delivery event notifications
+
+
+# Agent Mailboxes API
+
+# Agent Mailboxes API [#agent-mailboxes-api]
+
+An agent mailbox is an address on one of your inbox-hosted domains that is reached with an API key, not with a password. It is meant for software: an agent, a support bot, an integration that needs its own address.
+
+An agent mailbox is separate from the mailboxes people sign in to. An API key never reaches a person's mailbox through this API, whatever its scopes.
+
+## Availability [#availability]
+
+This API is being released in steps. Available now:
+
+- the four `inbox:*` scopes,
+- keys bound to mailboxes,
+- listing your agent mailboxes and reading one mailbox's details.
+
+Creating a mailbox, reading its mail and sending from it are not available yet. Until creation is released, `GET /mailboxes` returns an empty list. This page is extended as each step ships.
+
+Agent mailboxes require the Starter plan or above. See [plans](/docs/billing/plans).
+
+## Scopes [#scopes]
+
+| Scope | Allows |
+|-------|--------|
+| `inbox:read` | List agent mailboxes, read a mailbox and the mail in it |
+| `inbox:write` | Mark, flag, move and trash mail in an agent mailbox |
+| `inbox:send` | Send and reply from an agent mailbox |
+| `inbox:manage` | Create, change and delete agent mailboxes, and issue keys for them |
+
+These scopes are granted one by one. `sending_access` includes none of them, and no preset in the dashboard or on the connector consent screen selects them.
+
+A key with `full_access`, and an older key with no stored scopes, satisfies every scope. Such a key can use this API for the agent mailboxes of its own account. Review those keys if that is not what you want. See [key scopes](/docs/api-reference/authentication#key-scopes).
+
+Application keys (`nr_app_`) cannot hold these scopes and cannot use this API.
+
+## Keys bound to mailboxes [#keys-bound-to-mailboxes]
+
+A key can be bound to one or more agent mailboxes. A bound key:
+
+- reaches `GET /capabilities`, `GET /mailboxes` and `/mailboxes/{id}` and the paths below it, for the mailboxes it is bound to;
+- is refused everywhere else with `403 RESOURCE_POLICY_FORBIDDEN`, whatever its scopes;
+- holds only `inbox:read`, `inbox:write` and `inbox:send`, never `inbox:manage`, so it cannot create a mailbox or issue another key;
+- cannot sign in to SMTP or IMAP;
+- stays bound when its secret is rotated.
+
+Give an agent a bound key. If the key leaks, what it can reach is that mailbox and nothing else on your account.
+
+Issuing a bound key is released together with mailbox creation.
+
+## List mailboxes [#list-mailboxes]
+
+```
+GET /mailboxes
+```
+
+Scope: `inbox:read`. A bound key sees only the mailboxes it is bound to.
+
+| Query parameter | Type | Default | Description |
+|-----------------|------|---------|-------------|
+| `page` | integer | `1` | Page number, from 1 |
+| `limit` | integer | `25` | Mailboxes per page, 1 to 100 |
+
+```bash
+curl "https://app.northrelay.ca/api/v1/mailboxes?limit=10" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY"
+```
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "cmg7xk2p40001abcdefghijk",
+      "address": "agent@acme.example.com",
+      "displayName": "Support agent",
+      "status": "active",
+      "quotaBytes": 104857600,
+      "dailySendLimit": 50,
+      "createdAt": "2026-12-01T14:03:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "limit": 10, "total_count": 1, "has_more": false }
+}
+```
+
+Mailboxes are listed newest first. `status` is `active` or `suspended`.
+
+## Get a mailbox [#get-a-mailbox]
+
+```
+GET /mailboxes/{id}
+```
+
+Scope: `inbox:read`. Requires an API key; a dashboard session is not accepted on this route.
+
+```bash
+curl "https://app.northrelay.ca/api/v1/mailboxes/cmg7xk2p40001abcdefghijk" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY"
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "cmg7xk2p40001abcdefghijk",
+    "address": "agent@acme.example.com",
+    "displayName": "Support agent",
+    "status": "active",
+    "quotaBytes": 104857600,
+    "usedBytes": 123456,
+    "dailySendLimit": 50,
+    "sentToday": 12,
+    "createdAt": "2026-12-01T14:03:00.000Z"
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `address` | The mailbox's own address |
+| `quotaBytes`, `usedBytes` | Storage allowed, and storage in use as the mail server reports it |
+| `dailySendLimit`, `sentToday` | Recipients the mailbox may send to in a day, and recipients sent to today (UTC) |
+
+## Rate limits [#rate-limits]
+
+Requests are limited per API key, not per IP address:
+
+| Class | Limit | Requests |
+|-------|-------|----------|
+| Read | 300 a minute | `GET` requests |
+| Write | 120 a minute | Changes to mail in a mailbox |
+| Send | 10 a minute | Sending and replying |
+
+A refused request answers `429 RATE_LIMIT_EXCEEDED` with `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Wait the number of seconds in `Retry-After` before retrying.
+
+A separate limit of 600 requests a minute per IP address protects these routes from floods.
+
+## Errors [#errors]
+
+Every error from this API has the same shape:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "MAILBOX_NOT_FOUND",
+    "message": "No agent mailbox with this id is reachable with this key",
+    "fix_action": "Use an id from GET /api/v1/mailboxes",
+    "docs_url": "https://docs.northrelay.ca/docs/api-reference/mailboxes"
+  }
+}
+```
+
+Read `error.code` to decide what to do, and show `error.fix_action` to whoever has to fix it.
+
+| Status | Code | Meaning | What to do |
+|--------|------|---------|------------|
+| 401 | `MISSING_API_KEY` | No `Authorization` header | Send `Authorization: Bearer <key>` |
+| 401 | `INVALID_API_KEY` | The key is unknown, revoked or expired | Check the key, or create a new one |
+| 403 | `SCOPE_INSUFFICIENT` | The key lacks the scope the route needs; the message names it | Use a key that holds that scope |
+| 403 | `RESOURCE_POLICY_FORBIDDEN` | A bound key called a route or a mailbox outside its binding | Use the key only for its own mailboxes, or use an account key |
+| 403 | `UPGRADE_REQUIRED` | The plan does not include agent mailboxes | Upgrade to Starter or above |
+| 403 | `MAILBOX_SUSPENDED` | The mailbox is yours and is suspended | Reactivate it |
+| 404 | `MAILBOX_NOT_FOUND` | No agent mailbox with this id is reachable with this key | Use an id from `GET /mailboxes` |
+| 409 | `MAILBOX_NOT_READY` | The mailbox exists but has no account on the mail server | Delete it and create it again; contact support if that fails |
+| 400 | `VALIDATION_ERROR` | A query parameter is not valid; `error.context.field` names it | Correct the parameter |
+| 429 | `RATE_LIMIT_EXCEEDED` | Too many requests | Wait for `Retry-After` seconds |
+| 503 | `SERVICE_ERROR` | The mail server is not answering | Retry after `Retry-After` seconds |
+
+`404 MAILBOX_NOT_FOUND` is the answer for every id that is not one of your agent mailboxes: an id that does not exist, a mailbox of another account, a mailbox a person signs in to, and a deleted mailbox. The answer does not say which.
+
+## Activity [#activity]
+
+Every request made with a key is recorded against that key, as described under [usage and activity](/docs/api-reference/authentication#usage-and-activity). For this API the recorded route keeps the mailbox id (`/api/v1/mailboxes/<id>/messages/:id`), so a key's activity shows which mailbox it read.
 
 
 # Schema Reference
