@@ -439,7 +439,7 @@ The four `inbox:*` scopes reach agent mailboxes only, never a mailbox a person s
 
 A key can be bound to one or more agent mailboxes. A bound key reaches `GET /capabilities`, `GET /mailboxes` and `/mailboxes/{id}` and below for the mailboxes it is bound to. Every other route answers `403 RESOURCE_POLICY_FORBIDDEN`, whatever the key's scopes; that code is also what an application key gets on a route closed to it, and the message says which kind of key was refused.
 
-A bound key holds only `inbox:read`, `inbox:write` and `inbox:send`. It cannot hold `inbox:manage`, cannot sign in to SMTP or IMAP, and stays bound when its secret is rotated. See [keys bound to mailboxes](/docs/api-reference/mailboxes#keys-bound-to-mailboxes).
+A bound key holds only `inbox:read`, `inbox:write` and `inbox:send`. It cannot hold `inbox:manage`, cannot sign in to SMTP or IMAP, and stays bound when its secret is rotated. It is issued through the Agent Mailboxes API, with the mailbox or afterwards, by a key with `inbox:manage` or from the dashboard; a key can only give scopes it holds itself. See [keys bound to mailboxes](/docs/api-reference/mailboxes#keys-bound-to-mailboxes).
 
 ## Keys Issued to Connectors (OAuth) [#keys-issued-to-connectors-oauth]
 
@@ -1649,12 +1649,25 @@ An agent mailbox is separate from the mailboxes people sign in to. An API key ne
 This API is being released in steps. Available now:
 
 - the four `inbox:*` scopes,
-- keys bound to mailboxes,
-- listing your agent mailboxes and reading one mailbox's details.
+- creating, listing, changing and deleting agent mailboxes,
+- keys bound to mailboxes, issued with a mailbox or on their own.
 
-Creating a mailbox, reading its mail and sending from it are not available yet. Until creation is released, `GET /mailboxes` returns an empty list. This page is extended as each step ships.
+Reading a mailbox's mail and sending from it are not available yet. This page is extended as each step ships.
 
-Agent mailboxes require the Starter plan or above. See [plans](/docs/billing/plans).
+Agent mailboxes require the Starter plan or above. Each plan includes a number of them, each with 100 MB of storage:
+
+| Plan | Agent mailboxes |
+|------|-----------------|
+| Free | none |
+| Starter | 1 |
+| Micro | 3 |
+| Pro | 10 |
+| Scale | 50 |
+| Enterprise | 999 |
+
+See [plans](/docs/billing/plans). After a move to a plan without agent mailboxes, existing mailboxes are kept but closed: no key reaches them, and they cannot be listed or deleted until the plan includes them again.
+
+You can also see, suspend and delete your agent mailboxes in the dashboard, under **Settings > API**.
 
 ## Scopes [#scopes]
 
@@ -1683,7 +1696,7 @@ A key can be bound to one or more agent mailboxes. A bound key:
 
 Give an agent a bound key. If the key leaks, what it can reach is that mailbox and nothing else on your account.
 
-Issuing a bound key is released together with mailbox creation.
+Issue one with the mailbox (`createKey: true` when you [create it](#create-a-mailbox)) or later ([create a key](#create-a-key-for-a-mailbox)). A key can only give scopes it holds itself: a key with `inbox:manage` alone cannot issue a key that reads mail. In the dashboard, a bound key is shown as "Bound to 1 agent mailbox · API only", and editing it offers only the three mailbox scopes.
 
 ## List mailboxes [#list-mailboxes]
 
@@ -1714,6 +1727,7 @@ curl "https://app.northrelay.ca/api/v1/mailboxes?limit=10" \
       "status": "active",
       "quotaBytes": 104857600,
       "dailySendLimit": 50,
+      "sentToday": 12,
       "createdAt": "2026-12-01T14:03:00.000Z"
     }
   ],
@@ -1721,7 +1735,150 @@ curl "https://app.northrelay.ca/api/v1/mailboxes?limit=10" \
 }
 ```
 
-Mailboxes are listed newest first. `status` is `active` or `suspended`.
+Mailboxes are listed newest first. `status` is `active` or `suspended`. `sentToday` is the number of recipients sent to today (UTC), counted against `dailySendLimit`.
+
+## Create a mailbox [#create-a-mailbox]
+
+```
+POST /mailboxes
+```
+
+Scope: `inbox:manage`. Also accepted from the dashboard.
+
+The mailbox is created on one of your domains that is verified and has hosted inbox enabled, so it can receive mail. Its account on the mail server is created with it.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `domainId` | string | yes | A domain id from [`GET /domains`](/docs/api-reference/domains) |
+| `localPart` | string | no | The part of the address before the `@`: letters, digits, dots, hyphens and underscores, starting and ending with a letter or digit, up to 64 characters, stored in lower case. Left out, one is generated, such as `agent-4f1c9a2b7e` |
+| `displayName` | string | no | One line of text, up to 100 characters: the name shown with the address on mail it sends |
+| `dailySendLimit` | integer | no | Recipients a day the mailbox may send to, 0 to 10,000; 0 means it cannot send. Default `50` |
+| `createKey` | boolean | no | Also issue a key bound to this mailbox, with `inbox:read`, `inbox:write` and `inbox:send`. Default `false` |
+
+```bash
+curl -X POST "https://app.northrelay.ca/api/v1/mailboxes" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "domainId": "cmg7dom0x0001abcdefghijk",
+    "localPart": "support",
+    "displayName": "Support agent",
+    "createKey": true
+  }'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "cmg7xk2p40001abcdefghijk",
+    "address": "support@acme.example.com",
+    "displayName": "Support agent",
+    "status": "active",
+    "quotaBytes": 104857600,
+    "dailySendLimit": 50,
+    "sentToday": 0,
+    "createdAt": "2026-12-10T14:03:00.000Z",
+    "key": {
+      "id": "cmg7key0x0001abcdefghijk",
+      "prefix": "nr_live_ab12cd34",
+      "secret": "<the whole key, shown once>"
+    }
+  }
+}
+```
+
+`key` is present only when you asked for it. **Store `key.secret` now: it is shown in this answer and never again.** To ask for `createKey` with an API key, that key must hold `inbox:read`, `inbox:write` and `inbox:send` as well as `inbox:manage`.
+
+An address that is already taken, by a mailbox, an alias or an account on the mail server, is refused with `409 ADDRESS_IN_USE`. An existing account is never taken over.
+
+## Change a mailbox [#change-a-mailbox]
+
+```
+PATCH /mailboxes/{id}
+```
+
+Scope: `inbox:manage`. Also accepted from the dashboard. Send at least one field; fields you leave out keep their value.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `displayName` | string or `null` | One line of text, up to 100 characters; `null` removes it |
+| `dailySendLimit` | integer | 0 to 10,000 |
+| `status` | string | `active` or `suspended` |
+
+```bash
+curl -X PATCH "https://app.northrelay.ca/api/v1/mailboxes/cmg7xk2p40001abcdefghijk" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "suspended" }'
+```
+
+The answer is the mailbox as it now is, in the shape of a list entry.
+
+A suspended mailbox refuses every key, its bound keys included, with `403 MAILBOX_SUSPENDED` until you make it `active` again. It keeps its mail and still receives new mail. Suspend a mailbox when you suspect its key has leaked, then [issue a new key](#create-a-key-for-a-mailbox), revoke the old one and reactivate.
+
+## Delete a mailbox [#delete-a-mailbox]
+
+```
+DELETE /mailboxes/{id}
+```
+
+Scope: `inbox:manage`. Also accepted from the dashboard.
+
+Deleting destroys the mailbox's account on the mail server, with all its mail, and then the mailbox. **This cannot be undone.** Keys bound to it stop reaching it at once; revoke them in the dashboard. A suspended mailbox can be deleted.
+
+```bash
+curl -X DELETE "https://app.northrelay.ca/api/v1/mailboxes/cmg7xk2p40001abcdefghijk" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY"
+```
+
+```json
+{
+  "success": true,
+  "data": { "id": "cmg7xk2p40001abcdefghijk", "address": "support@acme.example.com", "deleted": true }
+}
+```
+
+The address is free again afterwards. A mailbox created at it later is a new, empty mailbox with a new id; keys bound to the deleted one do not reach it.
+
+## Create a key for a mailbox [#create-a-key-for-a-mailbox]
+
+```
+POST /mailboxes/{id}/keys
+```
+
+Scope: `inbox:manage`. Also accepted from the dashboard.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | string | yes | Up to 100 characters, shown in the dashboard |
+| `scopes` | array | no | Any of `inbox:read`, `inbox:write`, `inbox:send`. Default: all three |
+| `expiresInDays` | integer | no | 1 to 365. Left out, the key does not expire |
+
+```bash
+curl -X POST "https://app.northrelay.ca/api/v1/mailboxes/cmg7xk2p40001abcdefghijk/keys" \
+  -H "Authorization: Bearer $NORTHRELAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Support agent, read only", "scopes": ["inbox:read"], "expiresInDays": 90 }'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "cmg7key0x0002abcdefghijk",
+    "name": "Support agent, read only",
+    "prefix": "nr_live_ef56gh78",
+    "secret": "<the whole key, shown once>",
+    "scopes": ["inbox:read"],
+    "mailboxes": ["cmg7xk2p40001abcdefghijk"],
+    "expiresAt": "2027-03-10T14:03:00.000Z",
+    "createdAt": "2026-12-10T14:03:00.000Z"
+  }
+}
+```
+
+**Store `secret` now: it is shown in this answer and never again.** With an API key, you can only give scopes that key holds itself; asking for another answers `403 SCOPE_INSUFFICIENT` and names it. The key is bound to this one mailbox; for another mailbox, create another key. A key can be created for a suspended mailbox, but it is refused until the mailbox is active.
 
 ## Get a mailbox [#get-a-mailbox]
 
@@ -1766,7 +1923,7 @@ Requests are limited per API key, not per IP address:
 | Class | Limit | Requests |
 |-------|-------|----------|
 | Read | 300 a minute | `GET` requests |
-| Write | 120 a minute | Changes to mail in a mailbox |
+| Write | 120 a minute | Creating, changing and deleting mailboxes, creating keys, and changes to mail in a mailbox |
 | Send | 10 a minute | Sending and replying |
 
 A refused request answers `429 RATE_LIMIT_EXCEEDED` with `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Wait the number of seconds in `Retry-After` before retrying.
@@ -1795,13 +1952,19 @@ Read `error.code` to decide what to do, and show `error.fix_action` to whoever h
 |--------|------|---------|------------|
 | 401 | `MISSING_API_KEY` | No `Authorization` header | Send `Authorization: Bearer <key>` |
 | 401 | `INVALID_API_KEY` | The key is unknown, revoked or expired | Check the key, or create a new one |
-| 403 | `SCOPE_INSUFFICIENT` | The key lacks the scope the route needs; the message names it | Use a key that holds that scope |
+| 403 | `SCOPE_INSUFFICIENT` | The key lacks the scope the route needs, or tried to give a key a scope it does not hold; the message names it | Use a key that holds that scope, or create the key from the dashboard |
 | 403 | `RESOURCE_POLICY_FORBIDDEN` | A bound key called a route or a mailbox outside its binding | Use the key only for its own mailboxes, or use an account key |
 | 403 | `UPGRADE_REQUIRED` | The plan does not include agent mailboxes | Upgrade to Starter or above |
+| 403 | `LIMIT_REACHED` | Every agent mailbox the plan includes is in use; the message gives both numbers | Delete a mailbox you no longer need, or upgrade |
 | 403 | `MAILBOX_SUSPENDED` | The mailbox is yours and is suspended | Reactivate it |
 | 404 | `MAILBOX_NOT_FOUND` | No agent mailbox with this id is reachable with this key | Use an id from `GET /mailboxes` |
+| 404 | `DOMAIN_NOT_FOUND` | No domain with this `domainId` belongs to your account | Use an id from `GET /domains` |
+| 400 | `DOMAIN_NOT_VERIFIED` | The domain is not verified yet | Verify it in Domains, then create the mailbox |
+| 400 | `INBOX_NOT_ENABLED` | Hosted inbox is not enabled on the domain, so it cannot receive mail | Enable hosted inbox on the domain and publish its MX record |
+| 409 | `ADDRESS_IN_USE` | The address is already taken | Choose another `localPart`, or leave it out to have one generated |
+| 409 | `CONFLICT` | Other mailboxes were being created for your account at the same moment | Send the request again; create mailboxes one at a time |
 | 409 | `MAILBOX_NOT_READY` | The mailbox exists but has no account on the mail server | Delete it and create it again; contact support if that fails |
-| 400 | `VALIDATION_ERROR` | A query parameter is not valid; `error.context.field` names it | Correct the parameter |
+| 400 | `VALIDATION_ERROR` | A parameter or field is not valid, or a field is not known; `error.context.field` names it when it can | Correct the request |
 | 429 | `RATE_LIMIT_EXCEEDED` | Too many requests | Wait for `Retry-After` seconds |
 | 503 | `SERVICE_ERROR` | The mail server is not answering | Retry after `Retry-After` seconds |
 
