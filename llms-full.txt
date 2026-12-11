@@ -1745,7 +1745,7 @@ POST /mailboxes
 
 Scope: `inbox:manage`. Also accepted from the dashboard.
 
-The mailbox is created on one of your domains that is verified and has hosted inbox enabled, so it can receive mail. Its account on the mail server is created with it.
+The mailbox is created on one of your domains that is verified and has hosted inbox enabled, so it can receive mail. A domain that has been retired is no longer one of yours here. Its account on the mail server is created with it.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1958,7 +1958,7 @@ Read `error.code` to decide what to do, and show `error.fix_action` to whoever h
 | 403 | `LIMIT_REACHED` | Every agent mailbox the plan includes is in use; the message gives both numbers | Delete a mailbox you no longer need, or upgrade |
 | 403 | `MAILBOX_SUSPENDED` | The mailbox is yours and is suspended | Reactivate it |
 | 404 | `MAILBOX_NOT_FOUND` | No agent mailbox with this id is reachable with this key | Use an id from `GET /mailboxes` |
-| 404 | `DOMAIN_NOT_FOUND` | No domain with this `domainId` belongs to your account | Use an id from `GET /domains` |
+| 404 | `DOMAIN_NOT_FOUND` | No domain with this `domainId` belongs to your account, or it has been retired | Use an id from `GET /domains` |
 | 400 | `DOMAIN_NOT_VERIFIED` | The domain is not verified yet | Verify it in Domains, then create the mailbox |
 | 400 | `INBOX_NOT_ENABLED` | Hosted inbox is not enabled on the domain, so it cannot receive mail | Enable hosted inbox on the domain and publish its MX record |
 | 409 | `ADDRESS_IN_USE` | The address is already taken | Choose another `localPart`, or leave it out to have one generated |
