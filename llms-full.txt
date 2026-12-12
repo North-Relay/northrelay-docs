@@ -311,7 +311,6 @@ The `rates` object contains percentages. `clickToOpenRate` is clicks divided by 
 | `complaintRate` | `complained / delivered * 100` |
 | `unsubscribeRate` | `unsubscribed / delivered * 100` |
 
-
 # Authentication
 
 # Authentication [#authentication]
@@ -523,7 +522,6 @@ The key list shows the same totals per key with a sparkline, flags keys that exp
 7. **Monitor key usage.** Review API key activity in Dashboard > Settings > API Keys to detect unauthorized use.
 
 8. **Revoke compromised keys immediately.** If a key is leaked, revoke it in the dashboard and generate a replacement.
-
 
 # Contacts API
 
@@ -1084,7 +1082,6 @@ This is the list owner removing someone: the membership is deleted and a `list.m
 | `NOT_A_MEMBER` | 404 | None of the contacts is in the list. Check with `GET /contacts/lists/{id}/members` |
 | `LIST_NOT_FOUND` | 404 | Check the list id with `GET /contacts/lists` |
 
-
 ### SDK [#sdk]
 
 TypeScript (`@northrelay/sdk` 1.9.0):
@@ -1159,7 +1156,6 @@ MCP tools: `list_contact_lists`, `get_contact_list`, `create_contact_list`, `upd
 | `customFields` | object[] | `{ id, contactId, key, value }` |
 | `createdAt` | string | ISO 8601 creation timestamp |
 | `updatedAt` | string | ISO 8601 last update timestamp |
-
 
 # Domains API
 
@@ -1476,7 +1472,6 @@ curl -X DELETE https://app.northrelay.ca/api/v1/domains/dom_a1b2c3d4 \
 | `createdAt` | string | ISO 8601 creation timestamp |
 | `verifiedAt` | string \| null | ISO 8601 verification timestamp |
 
-
 # API Reference
 
 # API Reference [#api-reference]
@@ -1634,7 +1629,6 @@ All request bodies must be JSON with the `Content-Type: application/json` header
 - [Domains](/api-reference/domains) -- add and verify custom sending domains
 - [Templates](/api-reference/templates) -- manage reusable email templates
 - [Webhooks](/api-reference/webhooks) -- receive delivery event notifications
-
 
 # Agent Mailboxes API
 
@@ -1973,7 +1967,6 @@ Read `error.code` to decide what to do, and show `error.fix_action` to whoever h
 ## Activity [#activity]
 
 Every request made with a key is recorded against that key, as described under [usage and activity](/docs/api-reference/authentication#usage-and-activity). For this API the recorded route keeps the mailbox id (`/api/v1/mailboxes/<id>/messages/:id`), so a key's activity shows which mailbox it read.
-
 
 # Schema Reference
 
@@ -3563,7 +3556,6 @@ Auto-generated from `prisma/schema.prisma`. This page documents the database mod
 | `EXPIRED` |
 | `PENDING_PAYMENT` |
 
-
 # Sending API
 
 # Sending API [#sending-api]
@@ -3871,7 +3863,6 @@ POST /emails/validate/bulk
 | Schedule window | Must be in the future, within 1 year |
 | Max bulk validate addresses | 10,000 |
 | Validate timeout range | 1,000--60,000 ms |
-
 
 # Subscriptions API
 
@@ -4481,7 +4472,6 @@ Mailbox providers (Gmail, Yahoo, Outlook) call the one-click URL from the `List-
 - [Suppressions API](/docs/api-reference/suppressions): topics (suppression groups) and account-level suppressions
 - [Webhooks](/docs/api-reference/webhooks): `contact.*`, `list.*`, `email.opened`, `email.clicked`
 
-
 # Suppressions API
 
 # Suppressions API [#suppressions-api]
@@ -4763,7 +4753,6 @@ DELETE /suppression-groups/{id}/members/{email}
 | `reason` | string | `Bounce`, `Complaint`, `Unsubscribe` or `Manual` |
 | `details` | object \| null | Free-form details |
 | `createdAt` | string | ISO 8601 creation timestamp |
-
 
 # Templates API
 
@@ -5086,7 +5075,6 @@ Variables use Handlebars-style double-brace syntax: `{{variable_name}}`.
 | `themeId` | string \| null | Associated theme ID |
 | `createdAt` | string | ISO 8601 creation timestamp |
 | `updatedAt` | string | ISO 8601 last update timestamp |
-
 
 # Webhooks
 
@@ -5651,7 +5639,6 @@ After 5 failed retries, the event is marked as failed. Every attempt is visible 
 4. **Use HTTPS.** Webhook URLs must use HTTPS. HTTP endpoints are rejected.
 5. **Log failures.** Monitor your webhook endpoint health in the dashboard.
 
-
 # Billing FAQ
 
 # Billing FAQ [#billing-faq]
@@ -5806,7 +5793,6 @@ Contact [sales@northrelay.ca](mailto:sales@northrelay.ca) to discuss special pri
 - [Plans & Pricing](/docs/billing/plans) for detailed tier comparison
 - [Invoices](/docs/billing/invoices) for payment and receipt management
 
-
 # Invoices
 
 # Invoices [#invoices]
@@ -5921,7 +5907,6 @@ To resolve a failed payment:
 
 - [Plans & Pricing](/docs/billing/plans) for tier comparison
 - [Billing FAQ](/docs/billing/faq) for common questions about billing
-
 
 # Plans & Pricing
 
@@ -6074,7 +6059,6 @@ Downgrades take effect at the end of your current billing cycle. You keep your c
 - [Domain Verification](/docs/features/domain-verification) for custom domain setup (Starter+)
 - [Billing FAQ](/docs/billing/faq) for common billing questions
 - [Invoices](/docs/billing/invoices) for payment and receipt management
-
 
 # Diagnostic Tools
 
@@ -6242,7 +6226,6 @@ Each step shows a pass/fail status with timing information:
 - [Domain Verification](/docs/features/domain-verification) for setting up DNS records
 - [Reputation Monitoring](/docs/features/reputation-monitoring) for ongoing sender health
 - [Sending Infrastructure](/docs/features/two-pool-system) for how your mail is delivered
-
 
 # Domain Verification
 
@@ -6447,7 +6430,6 @@ DNS changes can take up to 48 hours to propagate globally. If verification fails
 - [Reputation Monitoring](/docs/features/reputation-monitoring) for tracking domain health
 - [Diagnostic Tools](/docs/features/diagnostic-tools) for DNS validation
 
-
 # Reputation Monitoring
 
 # Reputation Monitoring [#reputation-monitoring]
@@ -6593,7 +6575,6 @@ Incidents automatically resolve when the triggering metric returns below its war
 - [Domain Verification](/docs/features/domain-verification) for setting up proper authentication
 - [Sending Infrastructure](/docs/features/two-pool-system) for how NorthRelay protects its sending IP
 - [Plans & Pricing](/docs/billing/plans) for tier-specific reputation features
-
 
 # NorthRelay Studio
 
@@ -6748,7 +6729,6 @@ A product that sends through its users' own NorthRelay accounts can ship its tem
 
 See [Plans & Pricing](/docs/billing/plans) for the full ladder.
 
-
 # Sending Infrastructure
 
 # Sending Infrastructure [#sending-infrastructure]
@@ -6815,7 +6795,6 @@ Your new quota and features apply to your next message. An upgrade never require
 ## Previously: the Two-Pool system [#previously-the-two-pool-system]
 
 Until September 2026, NorthRelay routed Free/Starter/Micro accounts through a "Shared" IP and Pro/Scale accounts through an "Isolated" IP. That design was retired in favour of one well-protected IP for everyone: a single warm, monitored relay with a strict sender policy is simpler, easier to defend and delivers at least as well as splitting traffic across two addresses. This page keeps its URL so existing links continue to work.
-
 
 # Send Your First Email
 
@@ -6956,7 +6935,6 @@ import os
 
 from northrelay import NorthRelay, SendEmailRequest
 
-
 async def main() -> None:
     async with NorthRelay(api_key=os.environ["NORTHRELAY_API_KEY"]) as client:
         result = await client.emails.send(
@@ -6970,7 +6948,6 @@ async def main() -> None:
             )
         )
         print(f"Email queued: {result.message_id}")
-
 
 asyncio.run(main())
 ```
@@ -7030,7 +7007,6 @@ For more detailed troubleshooting, see the [Troubleshooting Guide](./troubleshoo
 - [Node.js Integration](../guides/nodejs-integration) — Full Node.js integration with error handling
 - [Python Integration](../guides/python-integration) — Django, Flask, and FastAPI examples
 - [SMTP Configuration](../guides/smtp-configuration) — Advanced SMTP settings and TLS options
-
 
 # Installation & Quick Start
 
@@ -7148,7 +7124,6 @@ Upgrade anytime from **Dashboard → Billing**.
 - [SMTP Configuration](../guides/smtp-configuration) — Deep dive into SMTP settings and TLS
 - [Sending Infrastructure](../features/two-pool-system) — How NorthRelay delivers your mail from one protected IP
 
-
 # Introduction to NorthRelay
 
 # Introduction to NorthRelay [#introduction-to-northrelay]
@@ -7197,7 +7172,6 @@ Plans differ by quota and features, never by IP. See [Sending Infrastructure](..
 
 - [Installation Guide](./installation)
 - [Send Your First Email](./first-email)
-
 
 # Troubleshooting
 
@@ -7367,7 +7341,6 @@ If you are still experiencing issues after trying the steps above:
 2. Run the diagnostic tools listed above
 3. Review the [DNS Setup Guide](../guides/dns-setup) and [SMTP Configuration](../guides/smtp-configuration) guides
 4. Contact support at **support@northrelay.ca** with your account email and the message ID from the Email Logs
-
 
 # DNS Setup Guide
 
@@ -7603,7 +7576,6 @@ SPF allows a maximum of 10 DNS lookups. Each `include:` directive counts as one 
 - Verify the `rua` email address is correct and can receive email
 - Some providers take 24-48 hours to start sending reports
 - Check that the `rua` address domain has a DMARC report authorization record if it differs from the sending domain
-
 
 # Mailing Lists and Newsletters
 
@@ -8023,7 +7995,6 @@ Keep complaint rates low by using double opt-in, sending what people signed up f
 - [Webhooks](/docs/api-reference/webhooks)
 - [TypeScript SDK](/docs/sdks/typescript) · [Python SDK](/docs/sdks/python) · [MCP Server](/docs/sdks/mcp-server)
 
-
 # Node.js Integration
 
 # Node.js Integration [#nodejs-integration]
@@ -8325,7 +8296,6 @@ Add `.env` to your `.gitignore` to prevent accidental credential exposure.
 - [DNS Setup Guide](./dns-setup) — Configure SPF, DKIM, and DMARC
 - [Troubleshooting](../getting-started/troubleshooting) — Common issues and fixes
 
-
 # Python Integration
 
 # Python Integration [#python-integration]
@@ -8357,7 +8327,6 @@ def send_email(to: str, subject: str, text: str, html: str | None = None):
         server.send_message(msg)
 
     print(f"Email sent to {to}")
-
 
 # Usage
 send_email(
@@ -8411,7 +8380,6 @@ import os
 
 from northrelay import NorthRelay, SendEmailRequest
 
-
 async def main() -> None:
     async with NorthRelay(api_key=os.environ["NORTHRELAY_API_KEY"]) as client:
         result = await client.emails.send(
@@ -8426,7 +8394,6 @@ async def main() -> None:
             )
         )
         print(f"Email queued: {result.message_id} (status: {result.status})")
-
 
 asyncio.run(main())
 ```
@@ -8578,21 +8545,17 @@ from northrelay import NorthRelay, NorthRelayError, SendEmailRequest
 
 email_client = NorthRelay(api_key=os.environ["NORTHRELAY_API_KEY"])
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
     await email_client.close()
 
-
 app = FastAPI(lifespan=lifespan)
-
 
 class EmailRequest(BaseModel):
     to: EmailStr
     subject: str
     body: str
-
 
 @app.post("/send-email")
 async def send_email(request: EmailRequest):
@@ -8637,7 +8600,6 @@ load_dotenv()
 - [SMTP Configuration](./smtp-configuration) — Full SMTP settings reference
 - [DNS Setup Guide](./dns-setup) — Configure SPF, DKIM, and DMARC
 - [Troubleshooting](../getting-started/troubleshooting) — Common issues and fixes
-
 
 # SMTP Configuration
 
@@ -8844,7 +8806,6 @@ There is nothing to configure — the path is identical for every account and do
 - [Node.js Integration](./nodejs-integration)
 - [Python Integration](./python-integration)
 
-
 # WordPress Integration
 
 # WordPress Integration [#wordpress-integration]
@@ -8993,7 +8954,6 @@ If you experience issues after installing WP Mail SMTP:
 - [DNS Setup Guide](./dns-setup) — Improve deliverability with SPF, DKIM, and DMARC
 - [Troubleshooting](../getting-started/troubleshooting) — General troubleshooting guide
 
-
 # Welcome to NorthRelay Documentation
 
 # Welcome to NorthRelay [#welcome-to-northrelay]
@@ -9003,18 +8963,21 @@ NorthRelay is a **sovereign SMTP infrastructure** designed for developers who ne
 ## Quick Links [#quick-links]
 
 <Cards>
-  <Card title="Getting Started" href="/docs/getting-started/introduction">
-    Learn what NorthRelay is and how it works
-  </Card>
-  <Card title="Send Your First Email" href="/docs/getting-started/first-email">
-    Set up NorthRelay and send an email in 5 minutes
-  </Card>
-  <Card title="API Reference" href="/docs/api-reference/introduction">
-    REST API endpoints, authentication, and error handling
-  </Card>
-  <Card title="SDKs" href="/docs/sdks/typescript">
-    Official TypeScript, Python, and MCP Server libraries
-  </Card>
+<Card title="Getting Started" href="/docs/getting-started/introduction">
+Learn what NorthRelay is and how it works
+</Card>
+
+<Card title="Send Your First Email" href="/docs/getting-started/first-email">
+Set up NorthRelay and send an email in 5 minutes
+</Card>
+
+<Card title="API Reference" href="/docs/api-reference/introduction">
+REST API endpoints, authentication, and error handling
+</Card>
+
+<Card title="SDKs" href="/docs/sdks/typescript">
+Official TypeScript, Python, and MCP Server libraries
+</Card>
 </Cards>
 
 ## Why NorthRelay? [#why-northrelay]
@@ -9044,7 +9007,6 @@ Plans differ by quota and features, never by IP. Upgrading changes your limits i
 | **MCP Server** | AI agents (Claude, Cursor, etc.) | [MCP Server](/docs/sdks/mcp-server) |
 
 [Get Started →](/docs/getting-started/introduction)
-
 
 # Acceptable Use Policy
 
@@ -9091,7 +9053,6 @@ Violations result in:
 2. **Second offense:** 24-hour suspension
 3. **Third offense:** Permanent account termination
 
-
 # Privacy Policy
 
 # Privacy Policy [#privacy-policy]
@@ -9102,7 +9063,6 @@ Violations result in:
 
 *Legal content pending review*
 
-
 # Terms of Service
 
 # Terms of Service [#terms-of-service]
@@ -9112,7 +9072,6 @@ Violations result in:
 ---
 
 *Legal content pending review*
-
 
 # Configuration Guide
 
@@ -9415,7 +9374,6 @@ For example: `quantum@quantum.north-pipe.ca`
 - [Monitoring](/docs/operators/monitoring) - Health checks and alerting
 - [Runbooks](/docs/operators/runbooks) - Operational procedures
 
-
 # Deployment Guide
 
 # Deployment Guide [#deployment-guide]
@@ -9679,7 +9637,6 @@ For DKIM DNS records, see [Configuration - DKIM](/docs/operators/configuration#d
 - [Monitoring](/docs/operators/monitoring) - Set up health checks and alerting
 - [Runbooks](/docs/operators/runbooks) - Operational procedures for common issues
 
-
 # Hosted email access
 
 # Hosted email access [#hosted-email-access]
@@ -9713,7 +9670,6 @@ Corporate SSO, when enabled, authenticates browser webmail through Authelia.
 Desktop and mobile IMAP/SMTP clients continue to use mailbox or app passwords;
 changing an SSO password does not change those credentials. This Community
 deployment does not provide end-to-end mailbox encryption or desktop OAuth login.
-
 
 # Monitoring & Operations
 
@@ -9996,7 +9952,6 @@ If the tunnel is down, see [Runbooks - WireGuard Tunnel Down](/docs/operators/ru
 - [Runbooks](/docs/operators/runbooks) - Step-by-step procedures for incident response
 - [Configuration](/docs/operators/configuration) - Adjust settings based on monitoring findings
 - [Stalwart Setup](/docs/operators/stalwart-setup) - Mail server tuning
-
 
 # Operational Runbooks
 
@@ -10508,7 +10463,6 @@ echo "Backup completed: ${BACKUP_DIR}"
 - [Stalwart Setup](/docs/operators/stalwart-setup) - Mail server configuration details
 - [Monitoring](/docs/operators/monitoring) - Health checks and alerting
 
-
 # Stalwart Mail Server Setup
 
 # Stalwart Mail Server Setup [#stalwart-mail-server-setup]
@@ -10878,7 +10832,6 @@ Tier does not affect routing. See [Sending Infrastructure](/docs/features/two-po
 - [Configuration Guide](/docs/operators/configuration) - Environment variables and service configuration
 - [Monitoring](/docs/operators/monitoring) - Health checks for Stalwart and related services
 - [Runbooks](/docs/operators/runbooks) - Troubleshooting Stalwart issues
-
 
 # MCP Server
 
@@ -11280,7 +11233,6 @@ Ensure your API key:
 - [Python SDK](/docs/sdks/python) for programmatic Python integration
 - [API Reference](/docs/api-reference) for raw HTTP API details
 
-
 # Python SDK
 
 # Python SDK [#python-sdk]
@@ -11303,7 +11255,6 @@ import os
 
 from northrelay import NorthRelay, SendEmailRequest
 
-
 async def main() -> None:
     async with NorthRelay(api_key=os.environ["NORTHRELAY_API_KEY"]) as client:
         response = await client.emails.send(
@@ -11317,7 +11268,6 @@ async def main() -> None:
             )
         )
         print("Queued:", response.message_id)
-
 
 asyncio.run(main())
 ```
@@ -11632,7 +11582,6 @@ from northrelay import WebhookPayload
 app = FastAPI()
 SECRET = os.environ["NORTHRELAY_WEBHOOK_SECRET"]
 
-
 @app.post("/webhooks/northrelay")
 async def northrelay_webhook(request: Request):
     raw = await request.body()
@@ -11654,7 +11603,6 @@ async def northrelay_webhook(request: Request):
 - [MCP Server](/docs/sdks/mcp-server) for AI agent integration
 - [Mailing Lists guide](/docs/guides/mailing-lists)
 - [API Reference](/docs/api-reference/introduction) for raw HTTP API details
-
 
 # TypeScript SDK
 
